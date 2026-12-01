@@ -20,7 +20,7 @@ jobs:
         run: |
           DAY=$(TZ=America/New_York date +%F)
           echo "day=$DAY" >> "$GITHUB_OUTPUT"
-          if [[ -d "forecasts_v12/$DAY" || -d "forecasts_v11/$DAY" ]]; then
+          if [[ -d "forecasts_v12/$DAY" || ( -d "forecasts_v11/$DAY" && "$GITHUB_EVENT_NAME" != "workflow_dispatch" ) ]]; then
             echo "needed=false" >> "$GITHUB_OUTPUT"
             echo "Already published $DAY; keeping original dated baseline."
           else
