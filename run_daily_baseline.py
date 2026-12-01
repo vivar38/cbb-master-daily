@@ -1,4 +1,4 @@
-"""CBB Master v1.0: reproduce the fitted *historical statistical baseline* for an ESPN season day.
+"""CBB Master v1.2: reproduce the fitted *historical statistical baseline* for an ESPN season day.
 
 This CLI does NOT perform the 16-point lineup/scouting adjustment or betting audit.
 Historical fitted coefficients are fixed to 2018-24; team states use only earlier 2026-27 games.
@@ -18,7 +18,8 @@ from scipy.special import ndtr
 
 from cbb_model import (TeamState, get_feat, normalize_games, snapshot_state,
                        update_states, MARGIN_COLS, TOTAL_COLS)
-from margin_v11 import build as build_v11, features as features_v11, State as StateV11
+from margin_v11 import features as features_v11, State as StateV11
+from total_v12 import build as build_v12, features as features_v12, Recent, predict as predict_v12, calibrate_margin
 from fetch_sportsdataverse import fetch_public_asset, convert_one_year, NAMES
 
 # Verified against the 2027 schedule: ACC, Big East, Big Ten, Big 12, SEC.
@@ -67,7 +68,8 @@ def forecast(converter_games:pd.DataFrame, schedule:pd.DataFrame, model:dict,
     games=converter_games.loc[converter_games.DayNum.lt(season_day)].copy()
     states=states_before_day(games,season,season_day)
     enh=model["enhanced_margin"]
-    enhanced_states=build_v11(normalize_games(games),enh["prior"],emit=False) if not games.empty else {}
+    enhanced_states,recent_states=build_v12(normalize_games(games),enh["prior"],emit=False) if not games.empty else ({},{})
+    scoring=model["enhanced_total"]
     rows=[]; skipped=[]
     for _, g in s.iterrows():
         try:
@@ -87,8 +89,13 @@ def forecast(converter_games:pd.DataFrame, schedule:pd.DataFrame, model:dict,
             original_margin=float(model['margin_model'].predict(x_m)[0]);t=float(model['total_model'].predict(x_t)[0])
             ff=features_v11(enhanced_states.get(a,StateV11()),enhanced_states.get(b,StateV11()),venue,season_day,enh['prior'])
             m=float(enh['model'].predict(pd.DataFrame([ff])[enh['cols']])[0])*enh['weight']+original_margin*(1-enh['weight'])
+            raw_margin=m
+            m=float(calibrate_margin(m,scoring['tail_k']))
+            tf=features_v12(enhanced_states.get(a,StateV11()),enhanced_states.get(b,StateV11()),recent_states.get(a,Recent()),recent_states.get(b,Recent()),venue,season_day,enh['prior'])
+            old_total=t
+            t,pace,structural=predict_v12(tf,scoring,t)
             bucket=f"{int(ff['n']<5)}:{int(abs(m)>=15)}"
-            scale=enh['scales'][bucket]
+            scale=scoring['scales'][bucket]
             if abs(m)>=t: raise ValueError('Incoherent score projection')
             a_score=(t+m)/2;b_score=(t-m)/2
             home_s=a_score if a==home else b_score
@@ -104,8 +111,10 @@ def forecast(converter_games:pd.DataFrame, schedule:pd.DataFrame, model:dict,
                          'home_pred_score':round(home_s,2),'away_pred_score':round(away_s,2),
                          'home_pred_margin':round(hmargin,2),'pred_total':round(t,2),
                          'home_win_prob_uncalibrated':round(hprob,4),
-                         'source_status':'V1.1_FITTED_BASELINE_ONLY_NO_16PT_AUDIT',
-                         'model_version':'v1.1','margin_error_scale':round(scale['sd'],4),'total_error_scale':round(scale['total_rmse'],4),'uncertainty_bucket':bucket,
+                         'pred_regulation_possessions':round(pace,2),'structural_total_diagnostic':round(structural,2),'v11_total_diagnostic':round(old_total,2),
+                         'margin_tail_flag':'EXTREME_REVIEW_NO_ATS_RANK' if abs(raw_margin)>=50 else ('LARGE_MARGIN_STRESS' if abs(raw_margin)>=30 else 'NORMAL'),
+                         'source_status':'V1.2_FITTED_BASELINE_ONLY_NO_16PT_AUDIT',
+                         'model_version':'v1.2','margin_error_scale':round(scale['sd'],4),'total_error_scale':round(scale['total_rmse'],4),'uncertainty_bucket':bucket,
                          'data_cutoff_exclusive':day.isoformat()})
         except (ValueError,TypeError,KeyError) as exc:
             skipped.append({'game_id':str(g.get('game_id','')),'reason':str(exc)})
@@ -143,6 +152,7 @@ def main():
     # Reject any games on or after the forecast date as input features.
     fitted=joblib.load(args.model)
     fitted["enhanced_margin"]=joblib.load(Path(__file__).with_name("margin_v11.joblib"))
+    fitted["enhanced_total"]=joblib.load(Path(__file__).with_name("total_v12.joblib"))
     if fitted.get('fit_through_season')!=2024:
         raise ValueError('Unexpected trained model version; refusing to silently change coefficients')
     if fitted.get('margin_cols')!=MARGIN_COLS or fitted.get('total_cols')!=TOTAL_COLS:
@@ -161,7 +171,7 @@ def main():
     schedule_date = pd.to_datetime(schedule.game_date, errors='coerce').dt.date
     complete = schedule.loc[(schedule_date < target) & schedule.status_type_completed.astype(str).str.lower().eq('true') & schedule.season.eq(args.season) & schedule.season_type.eq(2)]
     missing = complete.loc[~complete.game_id.isin(converted.SourceGameID), ['game_id','game_date','away_display_name','home_display_name']]
-    report={'status':'V1.1_FITTED_BASELINE_ONLY_NOT_FULL_MASTER','model_version':'v1.1','season':args.season,
+    report={'status':'V1.2_FITTED_BASELINE_ONLY_NOT_FULL_MASTER','model_version':'v1.2','season':args.season,
             'asof_date_exclusive':args.date,'season_day':dnum,'season_games_used':used,
             'fixtures_emitted':len(result),'fixtures_skipped':skipped,
             'power_conference_fixtures':len(power),
