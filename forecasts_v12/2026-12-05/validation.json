@@ -1,0 +1,57 @@
+{
+  "status": "V1.2_FITTED_BASELINE_ONLY_NOT_FULL_MASTER",
+  "model_version": "v1.2",
+  "season": 2027,
+  "asof_date_exclusive": "2026-12-05",
+  "season_day": 65,
+  "season_games_used": 1830,
+  "fixtures_emitted": 121,
+  "fixtures_skipped": [],
+  "power_conference_fixtures": 28,
+  "scheduled_completed_games_before_cutoff": 1831,
+  "missing_completed_games": [
+    {
+      "game_id": 401928625,
+      "game_date": "2026-11-30",
+      "away_display_name": "Lindenwood Lions",
+      "home_display_name": "Missouri State Bears"
+    }
+  ],
+  "latest_box_date": "2026-12-04",
+  "source_freshness_warning": "A local CSV snapshot is not a live feed. Refresh before each subsequent slate; verify provider timestamp and coverage.",
+  "public_source": "SportsDataverse ESPN team boxes + schedules",
+  "data_quality": {
+    "season": 2027,
+    "team_box_rows": 3660,
+    "schedule_rows": 6078,
+    "completed_games_converted": 1830,
+    "unpaired_or_missing_data_games": 0,
+    "malformed_or_unknown_period_games": 0,
+    "unknown_period_games": 0,
+    "min_day_num": 31,
+    "max_day_num": 64,
+    "teams": 644,
+    "duplicate_fixture_groups": 0,
+    "identical_duplicates_removed": 0,
+    "conflicting_games_quarantined": 0
+  },
+  "historical_training_ends": 2024,
+  "warning": "No 16-point personnel audit, current line audit or fitted ATS/total probabilities",
+  "generated_at_utc": "2026-12-05T13:25:18.641947+00:00",
+  "coverage": 0.9994538503549972,
+  "prior_unresolved": 0,
+  "missing_games_involving_today_power_teams": 0,
+  "prospective_power_games": 28,
+  "source_sha256": {
+    "team_box": "b96cdb88af480d8f0560d7caf7ba3cfa6e7e66fba01a45509e68c804fd56d386",
+    "schedule": "e31526bf03e40f88b60e1d4f0e5ee32c2f8d07091d15cbb792d13772a80cb1c4",
+    "fitted_model": "4e624ccde46cb82bf9eb9d0eba6486bd910b3433df6918d9589f57d83607e529",
+    "engine": "6fb9d8e192c62aadf27a6c1b9cfb0b67387bd1520f91fa245be8cd2bbdb05059",
+    "enhanced_margin_code": "6b05bd6a6123e6c744d99e79533882826549120bf6a310e1420a61e7799b4a49",
+    "enhanced_margin_fit": "6071925eec4251bf5e249ed8f89333826fb63547b262a71c658c9fdf13ef564f",
+    "enhanced_total_code": "bd061fee57bc8cbc07659622b01ddbe429bcd0b1d0ed99f10bbc6135fefe9330",
+    "enhanced_total_fit": "c3ff2b2a13866857e4753c96e0ede74fa46e955d80f52fb5ae568c6794f793c5"
+  },
+  "publication_status": "VALIDATED_BASELINE_ONLY",
+  "validation_policy": "At least 99% completed schedule coverage; zero unresolved prior fixtures, duplicate keys or missing boxes involving today power teams. Does not independently verify completeness against all external scoreboards."
+}
